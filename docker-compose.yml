@@ -14,10 +14,12 @@ services:
     restart: unless-stopped
     ports:
       - "${EDGE_PORT:-80}:80"
-      # Second host port, same nginx: the network team points FortiWeb at :80
-      # for empresas and :8080 for comercioseguro. Routing is still by Host
-      # header, so both ports reach the same server blocks.
-      - "${EDGE_PORT_ALT:-8080}:80"
+      # Second host port, mapped to its own nginx listener (:8080) so nginx can
+      # tell the ports apart: the network team points FortiWeb at :80 for
+      # empresas and :8080 for comercioseguro. By domain, routing is still by
+      # Host header on both ports; by bare IP, each port has its own default
+      # app (see the default_server directives in conf.d).
+      - "${EDGE_PORT_ALT:-8080}:8080"
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro

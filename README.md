@@ -13,14 +13,16 @@ redes FortiWeb (HTTPS) → VPS:8080 ─┴→ ssc-edge-proxy (nginx)
 
 Redes apunta cada sistema a un puerto distinto del VPS (empresas → `:80`,
 comercioseguro → `:8080`) para que sus reglas de FortiWeb no choquen al agregar SSL.
-El ruteo sigue siendo por header `Host`, no por puerto.
+Por dominio el ruteo sigue siendo por header `Host` (ambos dominios responden en
+los dos puertos). Por IP directa, cada puerto tiene su app por defecto:
+`http://<ip>` → empresas, `http://<ip>:8080` → comercioseguro.
 
 ## Estructura
 
 | Ruta | Qué hace |
 |---|---|
 | `docker-compose.yml` | Servicio `nginx`, red `edge` externa |
-| `nginx/conf.d/00-default.conf` | Resolver DNS de Docker, mapa WebSocket, `default_server` que cierra hosts desconocidos (444) |
+| `nginx/conf.d/00-default.conf` | Resolver DNS de Docker, mapa WebSocket, sin catch-all: el `default_server` de cada puerto vive en su app |
 | `nginx/conf.d/<app>.conf` | Un archivo por sistema |
 | `nginx/snippets/proxy.conf` | Headers de proxy + WebSocket (ActionCable), compartido |
 | `brand/` | Logos de la página de mantenimiento (`/maintenance-assets/`) |
@@ -85,7 +87,7 @@ Pruebas:
 
 | Prueba | Esperado |
 |---|---|
-| `curl -i -H 'Host: otro.com' localhost:8081` | conexión cerrada (444) |
+| `curl -i localhost:8081/up` / `localhost:8082/up` (Host = IP) | 200 de empresas (:8081) / de comercioseguro (:8082) |
 | `touch ../comercio-seguro-ssc-cancun/nginx/maintenance/on` | Cancún muestra mantenimiento con logos; empresas sigue normal. `rm` lo quita |
 | `docker stop scu-cancun-web-1` | Cancún 502, empresas sigue arriba. Al levantarlo vuelve sin reiniciar nginx |
 | Deploy simulado de una app | correr a mano los pasos de su `deploy.yml` |
